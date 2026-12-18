@@ -1,5 +1,11 @@
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+
 // Symboles des titres de la landing (version A « Trait d'aiguille » choisie par Lou) :
 // contour en pointillé rose, détails en trait fin clair. Décoratifs, donc cachés aux lecteurs d'écran.
+// Ils « glitchent » à l'arrivée sur la section, au survol ou au toucher, puis de temps en temps
+// (calques et variantes du grand titre, voir globals.css). Rien si moins d'animations demandé.
 const ICONS = {
   studio: {
     outline:
@@ -31,19 +37,73 @@ const ICONS = {
 
 export type SectionId = keyof typeof ICONS;
 
+const VARIANTS = ["rgb", "dechirure"] as const;
+const MIN_GAP = 5000;
+const MAX_GAP = 10000;
+
 export function SectionIcon({ id }: { id: SectionId }) {
   const { outline, detail } = ICONS[id];
-  return (
+  const ref = useRef<HTMLSpanElement>(null);
+
+  const glitch = useCallback(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const next = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
+    // Retirer puis remettre l'attribut relance l'animation même si c'est la même variante.
+    delete el.dataset.glitch;
+    void el.offsetWidth;
+    el.dataset.glitch = next;
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = (delay: number) => {
+      timer = setTimeout(() => {
+        if (!document.hidden) glitch();
+        schedule(MIN_GAP + Math.random() * (MAX_GAP - MIN_GAP));
+      }, delay);
+    };
+    // Seulement quand le symbole est à l'écran.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        clearTimeout(timer);
+        if (e.isIntersecting) schedule(350);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => {
+      clearTimeout(timer);
+      io.disconnect();
+    };
+  }, [glitch]);
+
+  const drawing = (layer: string, outlineColor: string, detailColor: string) => (
     <svg
-      aria-hidden
       viewBox="0 0 24 24"
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="mt-[0.06em] size-[0.85em] shrink-0 overflow-visible"
+      className={`size-full overflow-visible ${layer}`}
     >
-      <path d={outline} strokeWidth={1.3} strokeDasharray="1.9 1.9" className="stroke-flash" />
-      <path d={detail} strokeWidth={1.1} className="stroke-bone" />
+      <path d={outline} strokeWidth={1.3} strokeDasharray="1.9 1.9" className={outlineColor} />
+      <path d={detail} strokeWidth={1.1} className={detailColor} />
     </svg>
+  );
+
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      onPointerEnter={glitch}
+      onClick={glitch}
+      className="glitch relative mt-[0.06em] block size-[0.85em] shrink-0"
+    >
+      {drawing("glitch-base", "stroke-flash", "stroke-bone")}
+      {drawing("glitch-layer glitch-slice-a", "stroke-flash", "stroke-flash")}
+      {drawing("glitch-layer glitch-slice-b", "stroke-white", "stroke-white")}
+    </span>
   );
 }

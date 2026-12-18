@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { JetBrains_Mono, Pirata_One, Playfair_Display } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { instagramDmUrl, instagramUrl, mailtoUrl, telUrl } from "@/lib/landing/content";
+import { photoUrl } from "@/lib/landing/photos";
 import { getPublicLanding } from "@/lib/landing/data";
 import { todayKey } from "@/lib/planning/time";
 import { CursorLight } from "./cursor-light";
@@ -15,22 +16,17 @@ import { CopyAddress } from "./copy-address";
 import { InstagramThread } from "./instagram-thread";
 import { MapBlock, MetroBadges } from "./place-card";
 import { OpeningHours } from "./opening-hours";
+import { Analytics, ConsentBanner } from "./consent";
+import { Fill, Todo } from "./fill";
+import { landingFonts } from "./landing-fonts";
+import { PhotoStrip } from "./photo-strip";
+import { SiteFooter } from "./site-footer";
 import { GlitchTitle } from "./glitch-title";
 import { NeedleRule } from "./needle-rule";
 import { SectionIcon, type SectionId } from "./section-icon";
 import { SectionNav } from "./section-nav";
 import { SmoothAnchors } from "./smooth-anchors";
 import { TouchHeart } from "./touch-heart";
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: ["400", "700", "900"],
-  style: ["normal", "italic"],
-});
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
-// Police gothique du glitch : changer ici pour en essayer une autre.
-const gothic = Pirata_One({ variable: "--font-gothic-face", subsets: ["latin"], weight: "400" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { studioName } = await getPublicLanding();
@@ -48,36 +44,10 @@ const SECTIONS = [
   { id: "rendez-vous", label: "Rendez-vous" },
 ] as const;
 
-// Bas de page : ordre et libellés du document maître.
-const FOOTER_LINKS = [
-  { id: "studio", label: "Le studio" },
-  { id: "artistes", label: "Les artistes" },
-  { id: "flashs", label: "Les flashs" },
-  { id: "infos", label: "Infos pratiques" },
-  { id: "rendez-vous", label: "Rendez-vous" },
-] as const;
-
 const label = "font-label text-[11px] tracking-[0.18em] uppercase";
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-flash";
 const textLink = `font-editorial text-bone decoration-bone/30 hover:text-flash hover:decoration-flash underline decoration-1 underline-offset-8 transition-colors duration-150 ${focusRing}`;
-
-// Emplacement discret tant que la valeur n'est pas remplie dans src/lib/landing/content.ts.
-function Todo({ children, block = false }: { children: string; block?: boolean }) {
-  return (
-    <span
-      className={`font-editorial text-bone-dim font-normal tracking-normal normal-case italic ${
-        block ? "block" : ""
-      }`}
-    >
-      {children} à compléter
-    </span>
-  );
-}
-
-function Fill({ value, todo, block }: { value: string | null; todo: string; block?: boolean }) {
-  return value ? <>{value}</> : <Todo block={block}>{todo}</Todo>;
-}
 
 function ArrowIcon() {
   return (
@@ -215,28 +185,15 @@ export default async function LandingPage() {
     ? { href: "/dashboard", text: "Accéder à mon espace" }
     : { href: "/connexion", text: "Espace équipe" };
   const { studioName, content } = await getPublicLanding();
-  const { about, flashs, projects, artists, practical, booking } = content;
+  const { about, flashs, projects, artists, practical, booking, photos } = content;
   // Section du studio fixée pendant la lecture seulement si le texte tient à l'écran.
-  const pinStudio = Boolean(about.text && about.text.length <= 600);
+  const pinStudio = Boolean(about.text && about.text.length <= 600 && !photos.studio.length);
   const igHandle = booking.instagram?.trim().replace(/^@/, "") || null;
   const igDm = instagramDmUrl(booking.instagram);
   const igProfile = instagramUrl(booking.instagram);
-  // Footer : Instagram du studio, puis ceux des artistes (sans doublon).
-  const instagramLinks = [
-    { handle: booking.instagram, name: null as string | null },
-    ...artists.map((a) => ({ handle: a.instagram, name: a.name })),
-  ]
-    .map((x) => {
-      const href = instagramUrl(x.handle);
-      const clean = x.handle?.trim().replace(/^@/, "");
-      return href && clean ? { href, handle: `@${clean}`, name: x.name } : null;
-    })
-    .filter((x): x is { href: string; handle: string; name: string | null } => x !== null)
-    .filter((x, i, list) => list.findIndex((y) => y.href === x.href) === i);
-
   return (
     <div
-      className={`${playfair.variable} ${jetbrains.variable} ${gothic.variable} landing bg-night text-bone flex flex-1 flex-col overflow-x-clip text-base`}
+      className={`${landingFonts} landing bg-night text-bone flex flex-1 flex-col overflow-x-clip text-base`}
     >
       <a
         href="#contenu"
@@ -333,6 +290,7 @@ export default async function LandingPage() {
               <Todo block>texte de présentation du studio</Todo>
             )}
           </div>
+          <PhotoStrip photos={photos.studio} label="Photos du studio" />
         </Section>
 
         <Section id="flashs" title={<Fill value={flashs.title} todo="titre des flashs" />}>
@@ -356,6 +314,7 @@ export default async function LandingPage() {
               {flashs.closing}
             </p>
           )}
+          <PhotoStrip photos={photos.flashs} label="Photos des flashs" />
         </Section>
 
         <Section id="projets" title={<Fill value={projects.title} todo="titre des projets" />}>
@@ -389,6 +348,7 @@ export default async function LandingPage() {
               </>
             )}
           </p>
+          <PhotoStrip photos={photos.tattoos} label="Tatouages réalisés" />
         </Section>
 
         <Section id="artistes" title="Les artistes">
@@ -400,6 +360,7 @@ export default async function LandingPage() {
                   styles: a.styles,
                   bio: a.bio,
                   instagramUrl: instagramUrl(a.instagram),
+                  photo: a.photo && { ...a.photo, url: photoUrl(a.photo.path) },
                 }))}
               />
             </div>
@@ -416,6 +377,16 @@ export default async function LandingPage() {
                     <h3 className="font-editorial pointer-fine:md:text-bone-dim pointer-fine:md:group-hover:text-flash pointer-fine:md:group-focus-within:text-flash text-5xl leading-none break-words transition-colors duration-200 sm:text-7xl lg:text-8xl">
                       <Fill value={a.name} todo="nom" />
                     </h3>
+                    {a.photo && (
+                      <Image
+                        src={photoUrl(a.photo.path)}
+                        alt={a.photo.alt ?? `Portrait de ${a.name ?? "l’artiste"}`}
+                        width={a.photo.width}
+                        height={a.photo.height}
+                        sizes="13rem"
+                        className="border-bone/12 h-64 w-52 shrink-0 rounded-xl border object-cover"
+                      />
+                    )}
                     <div className="max-w-sm transition-opacity duration-200 pointer-fine:md:opacity-0 pointer-fine:md:group-focus-within:opacity-100 pointer-fine:md:group-hover:opacity-100">
                       <p className="text-bone">
                         <Fill value={a.styles} todo="styles" />
@@ -568,71 +539,9 @@ export default async function LandingPage() {
         </Section>
       </main>
 
-      <footer data-snap-end className="relative px-5 pt-20 pb-32 sm:px-10 md:pb-12 lg:pt-28">
-        <NeedleRule variant="footer" />
-        <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-[1.5fr_1fr_1fr]">
-          <div>
-            <p className="font-editorial text-4xl">{studioName}</p>
-            <address className="text-bone-dim mt-4 grid gap-1 not-italic">
-              <span>
-                <Fill value={practical.address} todo="adresse" />
-              </span>
-              <span>
-                <Fill value={practical.city} todo="code postal et ville" />
-              </span>
-            </address>
-          </div>
-          <nav aria-label="Pied de page">
-            <h2 className={`${label} text-bone-dim mb-3`}>Navigation</h2>
-            <ul className="grid gap-1">
-              {FOOTER_LINKS.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
-                    className={`text-bone-dim hover:text-bone inline-flex min-h-10 items-center transition-colors duration-150 ${focusRing}`}
-                  >
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="grid content-start gap-1">
-            {/* Instagram du studio puis des artistes, tels que réglés dans Site public. */}
-            {instagramLinks.length > 0 && (
-              <h2 className={`${label} text-bone-dim mb-3`}>Suivre INKY</h2>
-            )}
-            {instagramLinks.length > 0 && (
-              <ul className="mb-4 grid gap-1" aria-label="Instagram">
-                {instagramLinks.map((ig) => (
-                  <li key={ig.href}>
-                    <a
-                      href={ig.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`font-editorial decoration-bone/30 hover:text-flash hover:decoration-flash inline-flex min-h-10 items-baseline gap-2 underline decoration-1 underline-offset-4 transition-colors duration-150 ${focusRing}`}
-                    >
-                      {ig.handle}
-                      {ig.name && (
-                        <span className="text-bone-dim text-sm no-underline">{ig.name}</span>
-                      )}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link
-              href={team.href}
-              className={`text-bone-dim hover:text-bone inline-flex min-h-10 items-center transition-colors duration-150 ${focusRing}`}
-            >
-              {team.text}
-            </Link>
-          </div>
-        </div>
-        <p className="text-bone-dim mx-auto mt-20 max-w-6xl text-sm">
-          © {new Date().getFullYear()} {studioName} — Tous droits réservés.
-        </p>
-      </footer>
+      <SiteFooter studioName={studioName} content={content} team={team} />
+      <ConsentBanner hasAudience={Boolean(content.gaId)} hasMap={Boolean(practical.geo)} />
+      <Analytics gaId={content.gaId} />
     </div>
   );
 }

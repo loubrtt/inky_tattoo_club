@@ -1,3 +1,4 @@
+import { MapFrame } from "./map-frame";
 import { directionsLinks, lineLabel, lineStyle, osmEmbedUrl } from "@/lib/landing/transit";
 import type { Geo, TransitStop } from "@/lib/landing/transit";
 
@@ -58,15 +59,7 @@ export function MapBlock({
         >
           {geo && (
             <>
-              <iframe
-                title="Plan d’accès au studio (OpenStreetMap)"
-                src={osmEmbedUrl(geo)}
-                loading="lazy"
-                tabIndex={-1}
-                // Débord de 60 px de chaque côté : les boutons + / − (en haut à gauche) et les mentions
-                // d'OSM sortent du cadre ; le centre, donc le studio, ne bouge pas.
-                className="pointer-events-none absolute -top-[60px] -left-[60px] h-[calc(100%+120px)] w-[calc(100%+120px)] max-w-none border-0 [filter:invert(0.92)_hue-rotate(180deg)_saturate(0.6)_brightness(0.9)]"
-              />
+              <MapFrame src={osmEmbedUrl(geo)} />
               <span className="from-night/70 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent to-45%" />
               {/* Le studio : cœur rose au centre (la carte est centrée sur lui), pointe sur l'adresse. */}
               <span

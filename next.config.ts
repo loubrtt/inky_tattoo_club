@@ -13,7 +13,15 @@ const securityHeaders = [
 
 // Anciennes adresses de l'appli (avant /dashboard) : on garde les favoris fonctionnels.
 const LEGACY_APP_PATHS = ["planning", "clients", "projets", "devis", "apres-soin", "reglages"];
+// Photos du site public : uniquement le dossier public du projet Supabase.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: supabaseUrl
+      ? [new URL("/storage/v1/object/public/site-photos/**", supabaseUrl)]
+      : [],
+  },
   poweredByHeader: false,
   turbopack: {
     rules: {

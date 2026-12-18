@@ -1,12 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import type { Photo } from "@/lib/landing/photo-path";
 
 export type StoryArtist = {
   name: string | null;
   styles: string | null;
   bio: string | null;
   instagramUrl: string | null;
+  photo: (Photo & { url: string }) | null;
 };
 
 const STORY_MS = 5000;
@@ -117,6 +120,16 @@ export function ArtistStories({ artists }: { artists: StoryArtist[] }) {
               className="border-bone/12 flex min-h-[52svh] w-full min-w-0 flex-col justify-end rounded-[26px] border p-6"
               style={{ background: inkBackground(i) }}
             >
+              {a.photo && (
+                <Image
+                  src={a.photo.url}
+                  alt={a.photo.alt ?? `Portrait de ${a.name ?? "l’artiste"}`}
+                  width={a.photo.width}
+                  height={a.photo.height}
+                  sizes="90vw"
+                  className="mb-5 max-h-[45svh] w-full rounded-2xl object-cover"
+                />
+              )}
               <h3 className="font-editorial text-[clamp(2.2rem,13vw,3.4rem)] leading-[0.9] font-black break-words">
                 {a.name ?? "Nom à compléter"}
               </h3>

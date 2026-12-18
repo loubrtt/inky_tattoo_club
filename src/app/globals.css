@@ -987,7 +987,7 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
    « Horaires ») s'aimante en haut, sans pouvoir en sauter une. Une section plus haute que
    l'écran reste lisible : le navigateur laisse défiler librement à l'intérieur. */
 @media (max-width: 767px) {
-  html:has(.landing) {
+  html:has(.landing [data-snap]) {
     scroll-snap-type: y mandatory;
     scroll-padding-top: 4rem;
     /* Le défilement « doux » ralentissait l'aimant : sur téléphone, il suit l'élan du doigt.

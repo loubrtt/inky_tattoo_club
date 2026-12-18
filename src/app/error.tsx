@@ -21,6 +21,8 @@ export default function RootError({
           >
             Réessayer
           </button>
+          {/* Vrai lien : recharge toute la page, donc repart d'un état propre après l'erreur. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/connexion" className="border-line rounded-xl border px-4 py-3 font-semibold">
             Connexion
           </a>

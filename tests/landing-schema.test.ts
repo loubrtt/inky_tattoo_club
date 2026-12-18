@@ -27,7 +27,13 @@ describe("landingSchema", () => {
         phone: "01 23 45 67 89",
       },
     });
-    expect(r.artists[0]).toEqual({ name: "Alex", styles: null, bio: null, instagram: "alex.ink" });
+    expect(r.artists[0]).toEqual({
+      name: "Alex",
+      styles: null,
+      bio: null,
+      instagram: "alex.ink",
+      photo: null,
+    });
     expect(r.booking.instagram).toBe("inky.tattoo");
     expect(r.booking.email).toBe("contact@studio.fr");
     expect(r.booking.phone).toBe("01 23 45 67 89");
