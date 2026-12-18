@@ -1003,7 +1003,7 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   }
 }
 
-/* Bouton « Parler de ton projet » (haut de la landing) : au survol, il vibre comme une
+/* Bouton « Partage-moi ton projet ! » (haut de la landing) : au survol, il vibre comme une
    machine qui démarre, l'encre rose monte et le texte passe en gothique. */
 .landing .cta-machine {
   position: relative;

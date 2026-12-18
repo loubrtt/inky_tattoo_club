@@ -53,6 +53,19 @@ describe("landingSchema", () => {
         .success,
     ).toBe(false);
   });
+  it("garde les textes des flashs et des projets, avec le bon chemin d'erreur", () => {
+    const flashs = { title: " Les flashs ", text: "", linkText: "", linkNote: "", closing: "" };
+    const r = landingSchema.parse({ ...empty, flashs, projects: { title: "Projets", text: "" } });
+    expect(r.flashs.title).toBe("Les flashs");
+    expect(r.flashs.text).toBeNull();
+    expect(r.projects).toEqual({ title: "Projets", text: null });
+    const bad = landingSchema.safeParse({
+      ...empty,
+      flashs: { ...flashs, linkText: "x".repeat(81) },
+    });
+    expect(bad.success).toBe(false);
+    if (!bad.success) expect(nestedFieldErrors(bad.error)["flashs.linkText"]).toBeDefined();
+  });
   it("exige les jours d'une ligne d'horaires, heures vides = fermé", () => {
     const ok = landingSchema.parse({
       ...empty,

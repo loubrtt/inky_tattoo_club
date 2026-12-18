@@ -18,7 +18,20 @@ export type OpeningHours = { days: string; hours: string | null };
 export type LandingContent = {
   tagline: string | null;
   intro: string | null;
+  /** Texte d'immersion, sous la présentation du haut de page. */
+  immersion: string | null;
   about: { title: string | null; text: string | null; styles: string[] };
+  flashs: {
+    title: string | null;
+    text: string | null;
+    /** Texte du lien vers le profil Instagram du studio. */
+    linkText: string | null;
+    /** Précision affichée juste après le lien. */
+    linkNote: string | null;
+    closing: string | null;
+  };
+  /** La liste « On tatoue » vient de about.styles. */
+  projects: { title: string | null; text: string | null };
   artists: Artist[];
   practical: {
     address: string | null;
@@ -46,10 +59,23 @@ export const DEFAULT_STUDIO_NAME = "INKY TATTOO";
 
 export const EMPTY_ARTIST: Artist = { name: null, styles: null, bio: null, instagram: null };
 
+export const EMPTY_FLASHS: LandingContent["flashs"] = {
+  title: null,
+  text: null,
+  linkText: null,
+  linkNote: null,
+  closing: null,
+};
+
+export const EMPTY_PROJECTS: LandingContent["projects"] = { title: null, text: null };
+
 export const EMPTY_LANDING: LandingContent = {
   tagline: null,
   intro: null,
+  immersion: null,
   about: { title: null, text: null, styles: [] },
+  flashs: EMPTY_FLASHS,
+  projects: EMPTY_PROJECTS,
   artists: [],
   practical: {
     address: null,

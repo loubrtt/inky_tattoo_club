@@ -22,6 +22,16 @@ describe("landingSchema : contenu déjà enregistré", () => {
     expect(r.practical.week).toBeNull();
     expect(r.practical.closures).toEqual([]);
     expect(r.tagline).toBeNull();
+    // Champs ajoutés après coup : absents du contenu stocké, donc vides.
+    expect(r.immersion).toBeNull();
+    expect(r.flashs).toEqual({
+      title: null,
+      text: null,
+      linkText: null,
+      linkNote: null,
+      closing: null,
+    });
+    expect(r.projects).toEqual({ title: null, text: null });
     // Relire ce qu'on vient d'enregistrer doit redonner la même chose.
     expect(landingSchema.parse(r)).toEqual(r);
   });

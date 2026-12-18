@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { APPOINTMENT_KINDS } from "@/lib/planning/types";
-import { INSTAGRAM_HANDLE, PHONE } from "@/lib/landing/content";
+import { EMPTY_FLASHS, EMPTY_PROJECTS, INSTAGRAM_HANDLE, PHONE } from "@/lib/landing/content";
 import { STUDIO_ROLES } from "@/lib/supabase/types";
 import { THEMES } from "@/lib/theme";
 import { PROJECT_STATUSES } from "@/lib/projects/types";
@@ -163,6 +163,8 @@ const closureSchema = z
 export const landingSchema = z.object({
   tagline: optionalText(160),
   intro: optionalText(600),
+  // .default : champs absents des contenus enregistrés avant leur ajout.
+  immersion: optionalText(1000).default(null),
   about: z.object({
     title: optionalText(120),
     text: optionalText(3000),
@@ -170,6 +172,16 @@ export const landingSchema = z.object({
       .array(z.string().trim().min(1).max(40, "40 caractères maximum par style."))
       .max(20, "20 styles maximum."),
   }),
+  flashs: z
+    .object({
+      title: optionalText(120),
+      text: optionalText(1000),
+      linkText: optionalText(80),
+      linkNote: optionalText(120),
+      closing: optionalText(300),
+    })
+    .default(EMPTY_FLASHS),
+  projects: z.object({ title: optionalText(120), text: optionalText(600) }).default(EMPTY_PROJECTS),
   artists: z
     .array(
       z.object({

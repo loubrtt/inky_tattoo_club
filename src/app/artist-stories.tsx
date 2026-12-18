@@ -98,9 +98,11 @@ export function ArtistStories({ artists }: { artists: StoryArtist[] }) {
           </span>
         ))}
       </div>
-      <p className="font-label text-bone-dim mt-3 px-5 text-[10px] tracking-[0.14em] uppercase sm:px-10">
-        {index + 1} / {artists.length} · glisse pour voir les artistes
-      </p>
+      {artists.length > 1 && (
+        <p className="font-label text-bone-dim mt-3 px-5 text-[10px] tracking-[0.14em] uppercase sm:px-10">
+          {index + 1} / {artists.length} · glisse pour voir les artistes
+        </p>
+      )}
       <div
         ref={track}
         className="mt-4 flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
@@ -120,7 +122,7 @@ export function ArtistStories({ artists }: { artists: StoryArtist[] }) {
               </h3>
               {a.styles && <p className="text-bone-dim mt-3 italic">{a.styles}</p>}
               {a.bio && (
-                <p className="text-bone/85 mt-3 line-clamp-4 leading-relaxed text-pretty">
+                <p className="text-bone/85 mt-3 leading-relaxed text-pretty whitespace-pre-line">
                   {a.bio}
                 </p>
               )}

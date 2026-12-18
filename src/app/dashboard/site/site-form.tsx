@@ -14,9 +14,17 @@ type MetroDraft = { key: string; line: string; station: string };
 type Draft = {
   tagline: string;
   intro: string;
+  immersion: string;
   aboutTitle: string;
   aboutText: string;
   styles: string;
+  flashsTitle: string;
+  flashsText: string;
+  flashsLinkText: string;
+  flashsLinkNote: string;
+  flashsClosing: string;
+  projectsTitle: string;
+  projectsText: string;
   artists: ArtistDraft[];
   address: string;
   city: string;
@@ -38,9 +46,17 @@ function toDraft(c: LandingContent): Draft {
   return {
     tagline: s(c.tagline),
     intro: s(c.intro),
+    immersion: s(c.immersion),
     aboutTitle: s(c.about.title),
     aboutText: s(c.about.text),
-    styles: c.about.styles.join(", "),
+    styles: c.about.styles.join("\n"),
+    flashsTitle: s(c.flashs.title),
+    flashsText: s(c.flashs.text),
+    flashsLinkText: s(c.flashs.linkText),
+    flashsLinkNote: s(c.flashs.linkNote),
+    flashsClosing: s(c.flashs.closing),
+    projectsTitle: s(c.projects.title),
+    projectsText: s(c.projects.text),
     artists: c.artists.map((a, i) => ({
       key: `a${i}`,
       name: s(a.name),
@@ -72,14 +88,23 @@ function toPayload(d: Draft, legacyHours: LandingContent["practical"]["hours"]) 
   return {
     tagline: d.tagline,
     intro: d.intro,
+    immersion: d.immersion,
     about: {
       title: d.aboutTitle,
       text: d.aboutText,
       styles: d.styles
-        .split(",")
+        .split("\n")
         .map((v) => v.trim())
         .filter(Boolean),
     },
+    flashs: {
+      title: d.flashsTitle,
+      text: d.flashsText,
+      linkText: d.flashsLinkText,
+      linkNote: d.flashsLinkNote,
+      closing: d.flashsClosing,
+    },
+    projects: { title: d.projectsTitle, text: d.projectsText },
     artists: d.artists.map(({ name, styles, bio, instagram }) => ({
       name,
       styles,
@@ -200,6 +225,14 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
           error={err("intro")}
           {...text("intro")}
         />
+        <TextArea
+          label="Texte d’immersion (sous la présentation)"
+          name="immersion"
+          rows={3}
+          maxLength={1000}
+          error={err("immersion")}
+          {...text("immersion")}
+        />
       </Card>
 
       <Card title="Le studio">
@@ -218,12 +251,71 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
           error={err("about.text")}
           {...text("aboutText")}
         />
+      </Card>
+
+      <Card title="Les flashs" hint="Le lien ouvre le profil Instagram du studio.">
         <Field
-          label="Styles pratiqués (séparés par des virgules)"
+          label="Titre"
+          name="flashs.title"
+          maxLength={120}
+          error={err("flashs.title")}
+          {...text("flashsTitle")}
+        />
+        <TextArea
+          label="Présentation des flashs"
+          name="flashs.text"
+          rows={3}
+          maxLength={1000}
+          error={err("flashs.text")}
+          {...text("flashsText")}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Texte du lien Instagram"
+            name="flashs.linkText"
+            maxLength={80}
+            error={err("flashs.linkText")}
+            {...text("flashsLinkText")}
+          />
+          <Field
+            label="Précision après le lien (facultatif)"
+            name="flashs.linkNote"
+            maxLength={120}
+            error={err("flashs.linkNote")}
+            {...text("flashsLinkNote")}
+          />
+        </div>
+        <Field
+          label="Phrase de fin (facultatif)"
+          name="flashs.closing"
+          maxLength={300}
+          error={err("flashs.closing")}
+          {...text("flashsClosing")}
+        />
+      </Card>
+
+      <Card title="Les projets">
+        <Field
+          label="Titre"
+          name="projects.title"
+          maxLength={120}
+          error={err("projects.title")}
+          {...text("projectsTitle")}
+        />
+        <TextArea
+          label="On tatoue (une ligne par élément)"
           name="about.styles"
-          placeholder="Ex. fineline, blackwork, dotwork"
+          rows={6}
           error={err("about.styles")}
           {...text("styles")}
+        />
+        <TextArea
+          label="Comment envoyer une idée (suivi du lien Instagram du studio)"
+          name="projects.text"
+          rows={2}
+          maxLength={600}
+          error={err("projects.text")}
+          {...text("projectsText")}
         />
       </Card>
 
