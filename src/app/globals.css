@@ -920,6 +920,15 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   .landing .ink-in {
     animation-delay: 1300ms, 3000ms;
   }
+  /* Visites suivantes, sans intro ni diffusion d'encre : le titre est là tout de suite. */
+  .landing.intro-seen .hero-in {
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+  .landing.intro-seen .ink-in {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
 
   @supports (animation-timeline: view()) {
     /* Présentation du studio : la section défile, le texte fixé s'allume mot par mot. */

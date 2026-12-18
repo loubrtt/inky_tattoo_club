@@ -49,7 +49,7 @@ Chaque prestataire est responsable des traitements qu'il réalise dans le cadre 
 Les services tiers et traceurs utilisés sur le site sont les suivants :
 
 ### Traceurs utilisés sur ce site
-- Nécessaires : le cookie inky_consent, qui garde votre choix pendant 6 mois, ainsi que les cookies de connexion et de préférences de l'espace réservé à l'équipe du studio (Supabase, inky_studio, inky_theme).
+- Nécessaires : le cookie inky_consent, qui garde votre choix pendant 6 mois, le cookie inky_intro, qui évite de rejouer l'animation d'accueil pendant 6 mois, ainsi que les cookies de connexion et de préférences de l'espace réservé à l'équipe du studio (Supabase, inky_studio, inky_theme).
 - Mesure d'audience, après votre accord : Google Analytics (cookies _ga et _ga_*), conservés 13 mois au maximum.
 - Carte, après votre accord : OpenStreetMap, qui reçoit des données techniques comme votre adresse IP lorsque la carte s'affiche.
 

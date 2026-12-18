@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import type { CSSProperties, ReactNode } from "react";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { instagramDmUrl, instagramUrl, mailtoUrl, telUrl } from "@/lib/landing/content";
 import { photoUrl } from "@/lib/landing/photos";
+import { seoDescription, seoTitle } from "@/lib/landing/seo";
+import { INTRO_COOKIE } from "@/lib/landing/intro-cookie";
 import { getPublicLanding } from "@/lib/landing/data";
 import { todayKey } from "@/lib/planning/time";
 import { CursorLight } from "./cursor-light";
@@ -29,10 +32,10 @@ import { SmoothAnchors } from "./smooth-anchors";
 import { TouchHeart } from "./touch-heart";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { studioName } = await getPublicLanding();
+  const { studioName, content } = await getPublicLanding();
   return {
-    title: { absolute: studioName },
-    description: `Studio de tatouage ${studioName}.`,
+    title: { absolute: seoTitle(studioName, content) },
+    description: seoDescription(studioName, content),
     robots: { index: true, follow: true },
   };
 }
@@ -182,6 +185,7 @@ function ContactLink({
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
+  const introSeen = (await cookies()).has(INTRO_COOKIE);
   const team = user
     ? { href: "/dashboard", text: "Accéder à mon espace" }
     : { href: "/connexion", text: "Espace équipe" };
@@ -194,7 +198,7 @@ export default async function LandingPage() {
   const igProfile = instagramUrl(booking.instagram);
   return (
     <div
-      className={`${landingFonts} landing bg-night text-bone flex flex-1 flex-col overflow-x-clip text-base`}
+      className={`${landingFonts} landing ${introSeen ? "intro-seen" : ""} bg-night text-bone flex flex-1 flex-col overflow-x-clip text-base`}
     >
       <a
         href="#contenu"
@@ -203,8 +207,8 @@ export default async function LandingPage() {
         Aller au contenu
       </a>
 
-      {/* Intro : le cœur bat puis éclate en encre rose (au toucher sur téléphone). */}
-      <Intro />
+      {/* Première visite seulement. Intro : le cœur bat puis éclate en encre rose (au toucher sur téléphone). */}
+      {!introSeen && <Intro />}
       <div aria-hidden className="grain" />
 
       <CursorLight />
