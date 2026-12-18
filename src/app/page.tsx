@@ -33,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: studioName },
     description: `Studio de tatouage ${studioName}.`,
+    robots: { index: true, follow: true },
   };
 }
 

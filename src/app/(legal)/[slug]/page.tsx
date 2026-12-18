@@ -24,7 +24,11 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">): Promise<Metadata> {
   const { studioName, page } = await load((await params).slug);
-  return { title: { absolute: `${page.title} · ${studioName}` }, description: page.title };
+  return {
+    title: { absolute: `${page.title} · ${studioName}` },
+    description: page.title,
+    robots: { index: true, follow: true },
+  };
 }
 
 const link = "hover:text-flash underline decoration-1 underline-offset-4 break-words";

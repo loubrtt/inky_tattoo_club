@@ -8,6 +8,7 @@ const PUBLIC_PATHS = [
   "/connexion",
   "/mot-de-passe-oublie",
   "/auth/confirm",
+  "/robots.txt",
   ...LEGAL_PAGES.map((p) => `/${p.slug}`),
 ];
 
