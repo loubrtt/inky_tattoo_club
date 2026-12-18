@@ -20,6 +20,12 @@ ajouter `http://localhost:3000/**` (et plus tard l'URL de production).
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/nouveau-mot-de-passe`
    (le lien par défaut renvoie la session dans l'URL, que le serveur ne peut pas lire).
 
+## Photos du site public
+
+Appliquer la migration `migrations/20261218200000_site_photos.sql` (SQL Editor). Elle crée le
+bucket public `site-photos` et les droits d'envoi (owner et admin). Sans elle, le dashboard
+affiche « L'envoi de photos n'est pas encore activé sur la base ».
+
 ## Connexion Google
 
 1. Google Cloud Console > APIs & Services > Credentials > Create credentials > OAuth client ID,

@@ -1,12 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import type { Photo } from "@/lib/landing/photo-path";
 
 export type StoryArtist = {
   name: string | null;
   styles: string | null;
   bio: string | null;
   instagramUrl: string | null;
+  photo: (Photo & { url: string }) | null;
 };
 
 const STORY_MS = 5000;
@@ -98,9 +101,11 @@ export function ArtistStories({ artists }: { artists: StoryArtist[] }) {
           </span>
         ))}
       </div>
-      <p className="font-label text-bone-dim mt-3 px-5 text-[10px] tracking-[0.14em] uppercase sm:px-10">
-        {index + 1} / {artists.length} · glisse pour voir les artistes
-      </p>
+      {artists.length > 1 && (
+        <p className="font-label text-bone-dim mt-3 px-5 text-[10px] tracking-[0.14em] uppercase sm:px-10">
+          {index + 1} / {artists.length} · glisse pour voir les artistes
+        </p>
+      )}
       <div
         ref={track}
         className="mt-4 flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
@@ -115,12 +120,22 @@ export function ArtistStories({ artists }: { artists: StoryArtist[] }) {
               className="border-bone/12 flex min-h-[52svh] w-full min-w-0 flex-col justify-end rounded-[26px] border p-6"
               style={{ background: inkBackground(i) }}
             >
+              {a.photo && (
+                <Image
+                  src={a.photo.url}
+                  alt={a.photo.alt ?? `Portrait de ${a.name ?? "l’artiste"}`}
+                  width={a.photo.width}
+                  height={a.photo.height}
+                  sizes="90vw"
+                  className="mb-5 max-h-[45svh] w-full rounded-2xl object-cover"
+                />
+              )}
               <h3 className="font-editorial text-[clamp(2.2rem,13vw,3.4rem)] leading-[0.9] font-black break-words">
                 {a.name ?? "Nom à compléter"}
               </h3>
               {a.styles && <p className="text-bone-dim mt-3 italic">{a.styles}</p>}
               {a.bio && (
-                <p className="text-bone/85 mt-3 line-clamp-4 leading-relaxed text-pretty">
+                <p className="text-bone/85 mt-3 leading-relaxed text-pretty whitespace-pre-line">
                   {a.bio}
                 </p>
               )}

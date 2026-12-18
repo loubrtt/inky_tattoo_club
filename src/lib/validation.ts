@@ -1,6 +1,25 @@
 import { z } from "zod";
 import { APPOINTMENT_KINDS } from "@/lib/planning/types";
-import { INSTAGRAM_HANDLE, PHONE } from "@/lib/landing/content";
+import {
+  EMPTY_FLASHS,
+  EMPTY_PHOTOS,
+  EMPTY_PROJECTS,
+  INSTAGRAM_HANDLE,
+  PHONE,
+} from "@/lib/landing/content";
+import { PHOTO_PATH } from "@/lib/landing/photo-path";
+import {
+  CONTEST_FIELDS,
+  EMPTY_CONTEST,
+  EMPTY_LEGAL,
+  EMPTY_LEGAL_UPDATED,
+  LEGAL_FIELDS,
+  LEGAL_PAGE_IDS,
+  type ContestKey,
+  type LegalKey,
+  type LegalPageId,
+} from "@/lib/legal/fields";
+import { GA_ID } from "@/lib/consent";
 import { STUDIO_ROLES } from "@/lib/supabase/types";
 import { THEMES } from "@/lib/theme";
 import { PROJECT_STATUSES } from "@/lib/projects/types";
@@ -160,9 +179,75 @@ const closureSchema = z
   .object({ from: realDate, to: realDate, reason: optionalText(80) })
   .refine((c) => c.to >= c.from, { path: ["to"], message: "La fin doit être après le début." });
 
+const photoSchema = z.object({
+  path: z.string().regex(PHOTO_PATH, "Photo invalide."),
+  alt: optionalText(160),
+  width: z.number().int().min(1).max(4000),
+  height: z.number().int().min(1).max(4000),
+});
+const photoList = (max: number) => z.array(photoSchema).max(max, `${max} photos maximum.`);
+
+// Champ facultatif avec un format précis.
+const optionalFormat = (max: number, ok: (v: string) => boolean, message: string) =>
+  z.preprocess(
+    emptyIfNull,
+    z
+      .string()
+      .trim()
+      .max(max, `${max} caractères maximum.`)
+      .refine((v) => v === "" || ok(v), message)
+      .transform((v) => (v === "" ? null : v)),
+  );
+
+const isHttpsUrl = (v: string) => {
+  try {
+    return new URL(v).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const textFields = <K extends string>(fields: readonly { key: K; max: number }[]) =>
+  Object.fromEntries(fields.map((f) => [f.key, optionalText(f.max).default(null)])) as Record<
+    K,
+    z.ZodDefault<ReturnType<typeof optionalText>>
+  >;
+
+const legalSchema = z.object({
+  ...textFields<LegalKey>(LEGAL_FIELDS),
+  siret: optionalFormat(
+    20,
+    (v) => /^\d{14}$/.test(v.replace(/\s/g, "")),
+    "Le SIRET doit contenir 14 chiffres.",
+  ).default(null),
+  phone: optionalPhone.default(null),
+});
+
+const contestSchema = z.object({
+  enabled: z.boolean().default(false),
+  ...textFields<ContestKey>(CONTEST_FIELDS),
+  postUrl: optionalFormat(300, isHttpsUrl, "Colle un lien qui commence par https://.").default(
+    null,
+  ),
+  claimDays: optionalFormat(
+    3,
+    (v) => /^[1-9]\d{0,2}$/.test(v),
+    "Indique un nombre de jours.",
+  ).default(null),
+});
+
+const legalUpdatedSchema = z.object(
+  Object.fromEntries(LEGAL_PAGE_IDS.map((id) => [id, realDate.nullable().default(null)])) as Record<
+    LegalPageId,
+    z.ZodDefault<z.ZodNullable<typeof realDate>>
+  >,
+);
+
 export const landingSchema = z.object({
   tagline: optionalText(160),
   intro: optionalText(600),
+  // .default : champs absents des contenus enregistrés avant leur ajout.
+  immersion: optionalText(1000).default(null),
   about: z.object({
     title: optionalText(120),
     text: optionalText(3000),
@@ -170,6 +255,16 @@ export const landingSchema = z.object({
       .array(z.string().trim().min(1).max(40, "40 caractères maximum par style."))
       .max(20, "20 styles maximum."),
   }),
+  flashs: z
+    .object({
+      title: optionalText(120),
+      text: optionalText(1000),
+      linkText: optionalText(80),
+      linkNote: optionalText(120),
+      closing: optionalText(300),
+    })
+    .default(EMPTY_FLASHS),
+  projects: z.object({ title: optionalText(120), text: optionalText(600) }).default(EMPTY_PROJECTS),
   artists: z
     .array(
       z.object({
@@ -177,6 +272,7 @@ export const landingSchema = z.object({
         styles: optionalText(120),
         bio: optionalText(600),
         instagram: instagramHandle,
+        photo: photoSchema.nullable().default(null),
       }),
     )
     .max(20, "20 artistes maximum."),
@@ -216,6 +312,18 @@ export const landingSchema = z.object({
     email: optionalEmail,
     phone: optionalPhone,
   }),
+  photos: z
+    .object({ studio: photoList(8), flashs: photoList(16), tattoos: photoList(24) })
+    .default(EMPTY_PHOTOS),
+  legal: legalSchema.default(EMPTY_LEGAL),
+  // Calculé par le serveur à l'enregistrement, jamais pris du formulaire.
+  legalUpdated: legalUpdatedSchema.default(EMPTY_LEGAL_UPDATED),
+  contest: contestSchema.default(EMPTY_CONTEST),
+  gaId: optionalFormat(
+    24,
+    (v) => GA_ID.test(v),
+    "Identifiant attendu : G- suivi de lettres majuscules et de chiffres.",
+  ).default(null),
 });
 
 export type LandingInput = z.input<typeof landingSchema>;

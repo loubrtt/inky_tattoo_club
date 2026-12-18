@@ -920,6 +920,15 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   .landing .ink-in {
     animation-delay: 1300ms, 3000ms;
   }
+  /* Visites suivantes, sans intro ni diffusion d'encre : le titre est là tout de suite. */
+  .landing.intro-seen .hero-in {
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+  .landing.intro-seen .ink-in {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
 
   @supports (animation-timeline: view()) {
     /* Présentation du studio : la section défile, le texte fixé s'allume mot par mot. */
@@ -987,7 +996,7 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
    « Horaires ») s'aimante en haut, sans pouvoir en sauter une. Une section plus haute que
    l'écran reste lisible : le navigateur laisse défiler librement à l'intérieur. */
 @media (max-width: 767px) {
-  html:has(.landing) {
+  html:has(.landing [data-snap]) {
     scroll-snap-type: y mandatory;
     scroll-padding-top: 4rem;
     /* Le défilement « doux » ralentissait l'aimant : sur téléphone, il suit l'élan du doigt.
@@ -1003,7 +1012,7 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   }
 }
 
-/* Bouton « Parler de ton projet » (haut de la landing) : au survol, il vibre comme une
+/* Bouton « Partage-moi ton projet ! » (haut de la landing) : au survol, il vibre comme une
    machine qui démarre, l'encre rose monte et le texte passe en gothique. */
 .landing .cta-machine {
   position: relative;

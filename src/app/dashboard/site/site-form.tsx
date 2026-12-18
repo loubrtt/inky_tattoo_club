@@ -5,18 +5,36 @@ import { useActionState, useRef, useState, type ReactNode } from "react";
 import { saveLanding } from "@/lib/landing/actions";
 import type { LandingContent } from "@/lib/landing/content";
 import { DAY_NAMES, type Slot, type WeekDay } from "@/lib/landing/hours";
+import type { Photo } from "@/lib/landing/photo-path";
 import { lineLabel, TRANSIT_LINES } from "@/lib/landing/transit";
+import { CONTEST_FIELDS, LEGAL_FIELDS, type ContestKey, type LegalKey } from "@/lib/legal/fields";
 import { ActionForm, Field, FormMessage, SubmitButton, TextArea } from "@/components/ui";
+import { PhotoPicker } from "./photo-picker";
 
-type ArtistDraft = { key: string; name: string; styles: string; bio: string; instagram: string };
+type ArtistDraft = {
+  key: string;
+  name: string;
+  styles: string;
+  bio: string;
+  instagram: string;
+  photo: Photo | null;
+};
 type ClosureDraft = { key: string; from: string; to: string; reason: string };
 type MetroDraft = { key: string; line: string; station: string };
 type Draft = {
   tagline: string;
   intro: string;
+  immersion: string;
   aboutTitle: string;
   aboutText: string;
   styles: string;
+  flashsTitle: string;
+  flashsText: string;
+  flashsLinkText: string;
+  flashsLinkNote: string;
+  flashsClosing: string;
+  projectsTitle: string;
+  projectsText: string;
   artists: ArtistDraft[];
   address: string;
   city: string;
@@ -30,6 +48,11 @@ type Draft = {
   bookingInstagram: string;
   bookingEmail: string;
   bookingPhone: string;
+  photos: LandingContent["photos"];
+  legal: Record<LegalKey, string>;
+  contest: Record<ContestKey, string>;
+  contestEnabled: boolean;
+  gaId: string;
 };
 
 const s = (v: string | null | undefined) => v ?? "";
@@ -38,15 +61,24 @@ function toDraft(c: LandingContent): Draft {
   return {
     tagline: s(c.tagline),
     intro: s(c.intro),
+    immersion: s(c.immersion),
     aboutTitle: s(c.about.title),
     aboutText: s(c.about.text),
-    styles: c.about.styles.join(", "),
+    styles: c.about.styles.join("\n"),
+    flashsTitle: s(c.flashs.title),
+    flashsText: s(c.flashs.text),
+    flashsLinkText: s(c.flashs.linkText),
+    flashsLinkNote: s(c.flashs.linkNote),
+    flashsClosing: s(c.flashs.closing),
+    projectsTitle: s(c.projects.title),
+    projectsText: s(c.projects.text),
     artists: c.artists.map((a, i) => ({
       key: `a${i}`,
       name: s(a.name),
       styles: s(a.styles),
       bio: s(a.bio),
       instagram: s(a.instagram),
+      photo: a.photo,
     })),
     address: s(c.practical.address),
     city: s(c.practical.city),
@@ -64,6 +96,15 @@ function toDraft(c: LandingContent): Draft {
     bookingInstagram: s(c.booking.instagram),
     bookingEmail: s(c.booking.email),
     bookingPhone: s(c.booking.phone),
+    photos: c.photos,
+    legal: Object.fromEntries(
+      LEGAL_FIELDS.map((f) => [f.key, s(c.legal[f.key])]),
+    ) as Draft["legal"],
+    contest: Object.fromEntries(
+      CONTEST_FIELDS.map((f) => [f.key, s(c.contest[f.key])]),
+    ) as Draft["contest"],
+    contestEnabled: c.contest.enabled,
+    gaId: s(c.gaId),
   };
 }
 
@@ -72,19 +113,29 @@ function toPayload(d: Draft, legacyHours: LandingContent["practical"]["hours"]) 
   return {
     tagline: d.tagline,
     intro: d.intro,
+    immersion: d.immersion,
     about: {
       title: d.aboutTitle,
       text: d.aboutText,
       styles: d.styles
-        .split(",")
+        .split("\n")
         .map((v) => v.trim())
         .filter(Boolean),
     },
-    artists: d.artists.map(({ name, styles, bio, instagram }) => ({
+    flashs: {
+      title: d.flashsTitle,
+      text: d.flashsText,
+      linkText: d.flashsLinkText,
+      linkNote: d.flashsLinkNote,
+      closing: d.flashsClosing,
+    },
+    projects: { title: d.projectsTitle, text: d.projectsText },
+    artists: d.artists.map(({ name, styles, bio, instagram, photo }) => ({
       name,
       styles,
       bio,
       instagram,
+      photo,
     })),
     practical: {
       address: d.address,
@@ -101,6 +152,10 @@ function toPayload(d: Draft, legacyHours: LandingContent["practical"]["hours"]) 
       email: d.bookingEmail,
       phone: d.bookingPhone,
     },
+    photos: d.photos,
+    legal: d.legal,
+    contest: { ...d.contest, enabled: d.contestEnabled },
+    gaId: d.gaId,
   };
 }
 
@@ -114,12 +169,39 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
   );
 }
 
+// Champ décrit par LEGAL_FIELDS / CONTEST_FIELDS : une ligne ou plusieurs.
+function TextInput({
+  field,
+  name,
+  value,
+  error,
+  onChange,
+}: {
+  field: { label: string; max: number; rows: number };
+  name: string;
+  value: string;
+  error?: string;
+  onChange: (value: string) => void;
+}) {
+  const shared = {
+    label: field.label,
+    name,
+    value,
+    error,
+    maxLength: field.max,
+    onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+  };
+  return field.rows > 1 ? <TextArea {...shared} rows={field.rows} /> : <Field {...shared} />;
+}
+
 const smallButton =
   "border-line hover:bg-wash inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40";
 
 export function SiteForm({ initial }: { initial: LandingContent }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
   const [state, action, pending] = useActionState(saveLanding, {});
+  const [uploads, setUploads] = useState(0);
+  const onBusy = (delta: 1 | -1) => setUploads((n) => n + delta);
   const nextKey = useRef(0);
   const newKey = (prefix: string) => `${prefix}-new-${nextKey.current++}`;
 
@@ -148,6 +230,16 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
       [list[i], list[j]] = [list[j], list[i]];
       return { ...d, artists: list };
     });
+
+  const setPhotos = (key: keyof Draft["photos"]) => (update: (photos: Photo[]) => Photo[]) =>
+    setDraft((d) => ({ ...d, photos: { ...d.photos, [key]: update(d.photos[key]) } }));
+  const setPortrait = (key: string) => (update: (photos: Photo[]) => Photo[]) =>
+    setDraft((d) => ({
+      ...d,
+      artists: d.artists.map((a) =>
+        a.key === key ? { ...a, photo: update(a.photo ? [a.photo] : [])[0] ?? null } : a,
+      ),
+    }));
 
   const setDay = (i: number, update: (day: WeekDay, week: WeekDay[]) => WeekDay) =>
     setDraft((d) => ({
@@ -200,6 +292,14 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
           error={err("intro")}
           {...text("intro")}
         />
+        <TextArea
+          label="Texte d’immersion (sous la présentation)"
+          name="immersion"
+          rows={3}
+          maxLength={1000}
+          error={err("immersion")}
+          {...text("immersion")}
+        />
       </Card>
 
       <Card title="Le studio">
@@ -218,12 +318,98 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
           error={err("about.text")}
           {...text("aboutText")}
         />
+        <PhotoPicker
+          label="Photos du studio"
+          name="photos.studio"
+          max={8}
+          photos={draft.photos.studio}
+          error={err("photos.studio")}
+          onChange={setPhotos("studio")}
+          onBusy={onBusy}
+        />
+      </Card>
+
+      <Card title="Les flashs" hint="Le lien ouvre le profil Instagram du studio.">
         <Field
-          label="Styles pratiqués (séparés par des virgules)"
+          label="Titre"
+          name="flashs.title"
+          maxLength={120}
+          error={err("flashs.title")}
+          {...text("flashsTitle")}
+        />
+        <TextArea
+          label="Présentation des flashs"
+          name="flashs.text"
+          rows={3}
+          maxLength={1000}
+          error={err("flashs.text")}
+          {...text("flashsText")}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Texte du lien Instagram"
+            name="flashs.linkText"
+            maxLength={80}
+            error={err("flashs.linkText")}
+            {...text("flashsLinkText")}
+          />
+          <Field
+            label="Précision après le lien (facultatif)"
+            name="flashs.linkNote"
+            maxLength={120}
+            error={err("flashs.linkNote")}
+            {...text("flashsLinkNote")}
+          />
+        </div>
+        <Field
+          label="Phrase de fin (facultatif)"
+          name="flashs.closing"
+          maxLength={300}
+          error={err("flashs.closing")}
+          {...text("flashsClosing")}
+        />
+        <PhotoPicker
+          label="Photos des flashs"
+          name="photos.flashs"
+          max={16}
+          photos={draft.photos.flashs}
+          error={err("photos.flashs")}
+          onChange={setPhotos("flashs")}
+          onBusy={onBusy}
+        />
+      </Card>
+
+      <Card title="Les projets">
+        <Field
+          label="Titre"
+          name="projects.title"
+          maxLength={120}
+          error={err("projects.title")}
+          {...text("projectsTitle")}
+        />
+        <TextArea
+          label="On tatoue (une ligne par élément)"
           name="about.styles"
-          placeholder="Ex. fineline, blackwork, dotwork"
+          rows={6}
           error={err("about.styles")}
           {...text("styles")}
+        />
+        <TextArea
+          label="Comment envoyer une idée (suivi du lien Instagram du studio)"
+          name="projects.text"
+          rows={2}
+          maxLength={600}
+          error={err("projects.text")}
+          {...text("projectsText")}
+        />
+        <PhotoPicker
+          label="Tatouages réalisés (avec l’accord des personnes reconnaissables)"
+          name="photos.tattoos"
+          max={24}
+          photos={draft.photos.tattoos}
+          error={err("photos.tattoos")}
+          onChange={setPhotos("tattoos")}
+          onBusy={onBusy}
         />
       </Card>
 
@@ -273,6 +459,15 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
               onChange={(e) => setArtist(i, { instagram: e.target.value })}
               error={err(`artists.${i}.instagram`)}
             />
+            <PhotoPicker
+              label="Portrait"
+              name={`artists.${i}.photo`}
+              max={1}
+              photos={a.photo ? [a.photo] : []}
+              error={err(`artists.${i}.photo`)}
+              onChange={setPortrait(a.key)}
+              onBusy={onBusy}
+            />
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -313,7 +508,7 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
             onClick={() =>
               set("artists", [
                 ...draft.artists,
-                { key: newKey("a"), name: "", styles: "", bio: "", instagram: "" },
+                { key: newKey("a"), name: "", styles: "", bio: "", instagram: "", photo: null },
               ])
             }
           >
@@ -596,10 +791,72 @@ export function SiteForm({ initial }: { initial: LandingContent }) {
         </div>
       </Card>
 
+      <Card
+        title="Pages légales"
+        hint="Ces infos remplissent les pages liées en bas du site. Une info vide s’affiche « à compléter ». L’adresse, l’e-mail et l’Instagram sont ceux du dessus."
+      >
+        {LEGAL_FIELDS.map((f) => (
+          <TextInput
+            key={f.key}
+            field={f}
+            name={`legal.${f.key}`}
+            value={draft.legal[f.key]}
+            error={err(`legal.${f.key}`)}
+            onChange={(v) => setDraft((d) => ({ ...d, legal: { ...d.legal, [f.key]: v } }))}
+          />
+        ))}
+      </Card>
+
+      <Card
+        title="Concours"
+        hint="Le règlement et son lien en bas du site n’apparaissent que si la case est cochée."
+      >
+        <label className="flex min-h-11 items-center gap-2.5 font-medium">
+          <input
+            type="checkbox"
+            checked={draft.contestEnabled}
+            onChange={(e) => set("contestEnabled", e.target.checked)}
+            className="accent-violet size-4"
+          />
+          Un concours est en cours : afficher le règlement
+        </label>
+        {draft.contestEnabled &&
+          CONTEST_FIELDS.map((f) => (
+            <TextInput
+              key={f.key}
+              field={f}
+              name={`contest.${f.key}`}
+              value={draft.contest[f.key]}
+              error={err(`contest.${f.key}`)}
+              onChange={(v) => setDraft((d) => ({ ...d, contest: { ...d.contest, [f.key]: v } }))}
+            />
+          ))}
+      </Card>
+
+      <Card
+        title="Mesure d’audience"
+        hint="Google Analytics ne se charge que pour les visiteurs qui l’acceptent. Vide = pas de mesure."
+      >
+        <Field
+          label="Identifiant Google Analytics"
+          name="gaId"
+          placeholder="G-XXXXXXXXXX"
+          maxLength={24}
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          error={err("gaId")}
+          {...text("gaId")}
+        />
+      </Card>
+
       <div className="bg-wash/90 sticky bottom-0 -mx-1 grid gap-3 px-1 py-4 backdrop-blur-sm">
         <FormMessage message={state.message} ok={state.ok} />
         <div className="flex justify-end">
-          <SubmitButton pending={pending} pendingLabel="Enregistrement…">
+          <SubmitButton
+            pending={pending || uploads > 0}
+            pendingLabel={uploads > 0 ? "Envoi des photos…" : "Enregistrement…"}
+          >
             Enregistrer et publier
           </SubmitButton>
         </div>
